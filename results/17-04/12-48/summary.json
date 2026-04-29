@@ -1,0 +1,44 @@
+{
+  "comparison": {
+    "mse_delta_quantized_minus_float": 0.11559262871742249,
+    "within_0p10_delta_quantized_minus_float": -0.006872852233676979,
+    "within_10pct_of_target_delta_quantized_minus_float": -0.11340206185567009
+  },
+  "created_at": "2026-04-17T12:48:20",
+  "dataset_path": "/home/antonio/development/uni/EmbeddedSystems/Dataset_2.xlsx",
+  "float_model_metrics": {
+    "mae": 0.33232802152633667,
+    "mape_percent": 12.964744567871094,
+    "max_abs_error": 1.2048277854919434,
+    "mean_error": 0.1746891736984253,
+    "mse": 0.16350620985031128,
+    "r2": 0.41877830643588954,
+    "rmse": 0.4043590110907772,
+    "within_0p05": 0.06872852233676977,
+    "within_0p10": 0.15807560137457044,
+    "within_0p25": 0.436426116838488,
+    "within_0p50": 0.7835051546391752,
+    "within_10pct_of_target": 0.49140893470790376
+  },
+  "float_model_path": "/home/antonio/development/uni/EmbeddedSystems/artifacts/nitrogen_regressor.keras",
+  "float_predictions_plot_path": "/home/antonio/development/uni/EmbeddedSystems/results/17-04/12-48/float_test_predictions.png",
+  "quantized_model_metrics": {
+    "mae": 0.42017221450805664,
+    "mape_percent": 16.322097778320312,
+    "max_abs_error": 1.935469627380371,
+    "mean_error": 0.12076549977064133,
+    "mse": 0.27909883856773376,
+    "r2": 0.007876873318016675,
+    "rmse": 0.5282980584553891,
+    "within_0p05": 0.07903780068728522,
+    "within_0p10": 0.15120274914089346,
+    "within_0p25": 0.33676975945017185,
+    "within_0p50": 0.6597938144329897,
+    "within_10pct_of_target": 0.37800687285223367
+  },
+  "quantized_model_path": "/home/antonio/development/uni/EmbeddedSystems/artifacts/nitrogen_regressor_quant_int8.tflite",
+  "quantized_predictions_plot_path": "/home/antonio/development/uni/EmbeddedSystems/results/17-04/12-48/quantized_test_predictions.png",
+  "results_dir": "/home/antonio/development/uni/EmbeddedSystems/results/17-04/12-48",
+  "samples_evaluated": 291,
+  "test_split_description": "last 10% of the dataset"
+}

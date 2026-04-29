@@ -1,0 +1,44 @@
+{
+  "comparison": {
+    "mse_delta_quantized_minus_float": 0.2869357317686081,
+    "within_0p10_delta_quantized_minus_float": -0.12027491408934708,
+    "within_10pct_of_target_delta_quantized_minus_float": -0.22336769759450165
+  },
+  "created_at": "2026-04-17T12:37:23",
+  "dataset_path": "/home/antonio/development/uni/EmbeddedSystems/Dataset_2.xlsx",
+  "float_model_metrics": {
+    "mae": 0.32637879252433777,
+    "mape_percent": 13.134468078613281,
+    "max_abs_error": 1.2964398860931396,
+    "mean_error": 0.15098223090171814,
+    "mse": 0.1827302724123001,
+    "r2": 0.3504418311013755,
+    "rmse": 0.4274696157767241,
+    "within_0p05": 0.13058419243986255,
+    "within_0p10": 0.2268041237113402,
+    "within_0p25": 0.49828178694158076,
+    "within_0p50": 0.7800687285223368,
+    "within_10pct_of_target": 0.5463917525773195
+  },
+  "float_model_path": "/home/antonio/development/uni/EmbeddedSystems/artifacts/nitrogen_regressor.keras",
+  "float_predictions_plot_path": "/home/antonio/development/uni/EmbeddedSystems/results/17-04/12-37/float_test_predictions.png",
+  "quantized_model_metrics": {
+    "mae": 0.5351811051368713,
+    "mape_percent": 20.492151260375977,
+    "max_abs_error": 2.402597427368164,
+    "mean_error": -0.04759254306554794,
+    "mse": 0.4696660041809082,
+    "r2": -0.6695394510960595,
+    "rmse": 0.6853218252623421,
+    "within_0p05": 0.06872852233676977,
+    "within_0p10": 0.10652920962199312,
+    "within_0p25": 0.29896907216494845,
+    "within_0p50": 0.5670103092783505,
+    "within_10pct_of_target": 0.3230240549828179
+  },
+  "quantized_model_path": "/home/antonio/development/uni/EmbeddedSystems/artifacts/nitrogen_regressor_quant_int8.tflite",
+  "quantized_predictions_plot_path": "/home/antonio/development/uni/EmbeddedSystems/results/17-04/12-37/quantized_test_predictions.png",
+  "results_dir": "/home/antonio/development/uni/EmbeddedSystems/results/17-04/12-37",
+  "samples_evaluated": 291,
+  "test_split_description": "last 10% of the dataset"
+}
