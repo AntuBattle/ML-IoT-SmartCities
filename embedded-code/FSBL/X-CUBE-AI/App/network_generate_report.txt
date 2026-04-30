@@ -1,0 +1,127 @@
+ST Edge AI Core v2.2.0-20266 2adc00962
+Created date          : 2026-04-30 09:19:53
+Parameters            : generate --target stm32n6 --name network -m D:/GitHub/ML-IoT-SmartCities/artifacts/nitrogen_regressor_quant_int8.tflite --st-neural-art n6-allmems-O3@C:/Users/anton/STM32Cube/Repository/Packs/STMicroelectronics/X-CUBE-AI/10.2.0/scripts/N6_scripts/user_neuralart.json --workspace C:/Users/anton/AppData/Local/Temp/mxAI_workspace353485266827005015095280384270653 --output C:/Users/anton/.stm32cubemx/network_output
+
+Model name - nitrogen_regressor_quant_int8
+------ ----------------------------------- ---------------------- --------------------- ----------- -------------------------------- 
+m_id   layer (original)                    oshape                 param/size                   macc                     connected to 
+------ ----------------------------------- ---------------------- --------------------- ----------- -------------------------------- 
+0      serving_default_keras_tensor0 ()    [b:1,c:530]                                                                               
+       Const ()                            [b:1,c:530]            530/530                                                            
+       eltwise_0 (SUB)                     [b:1,c:530]                                          530    serving_default_keras_tensor0 
+                                                                                                                               Const 
+------ ----------------------------------- ---------------------- --------------------- ----------- -------------------------------- 
+1      sequential_1_featu.._1_Maximum ()   [b:1,c:530]            530/530                                                            
+       eltwise_1 (MUL)                     [b:1,c:530]                                          530                        eltwise_0 
+                                                                                                      sequential_1_featu.._1_Maximum 
+------ ----------------------------------- ---------------------- --------------------- ----------- -------------------------------- 
+5      reshape_5 (RESHAPE)                 [b:1,h:530,c:1]                                                                 eltwise_1 
+------ ----------------------------------- ---------------------- --------------------- ----------- -------------------------------- 
+6      reshape_6 (EXPAND_DIMS)             [b:1,h:1,w:530,c:1]                                                             reshape_5 
+------ ----------------------------------- ---------------------- --------------------- ----------- -------------------------------- 
+7      conv2d_7 (CONV_2D)                  [b:1,h:1,w:530,c:32]   192/288                    84,832                        reshape_6 
+       nl_7_nl (CONV_2D)                   [b:1,h:1,w:530,c:32]                              16,960                         conv2d_7 
+------ ----------------------------------- ---------------------- --------------------- ----------- -------------------------------- 
+8      reshape_8 (RESHAPE)                 [b:1,h:530,c:32]                                                                  nl_7_nl 
+------ ----------------------------------- ---------------------- --------------------- ----------- -------------------------------- 
+9      reshape_9 (EXPAND_DIMS)             [b:1,h:1,w:530,c:32]                                                            reshape_8 
+------ ----------------------------------- ---------------------- --------------------- ----------- -------------------------------- 
+10     conv2d_10 (CONV_2D)                 [b:1,h:1,w:530,c:64]   10,304/10,496           5,427,264                        reshape_9 
+       nl_10_nl (CONV_2D)                  [b:1,h:1,w:530,c:64]                              33,920                        conv2d_10 
+------ ----------------------------------- ---------------------- --------------------- ----------- -------------------------------- 
+11     reshape_11 (RESHAPE)                [b:1,h:530,c:64]                                                                 nl_10_nl 
+------ ----------------------------------- ---------------------- --------------------- ----------- -------------------------------- 
+15     reshape_15 (RESHAPE)                [b:1,c:33920]                                                                    nl_10_nl 
+------ ----------------------------------- ---------------------- --------------------- ----------- -------------------------------- 
+16     sequential_1_dense_1_MatMul ()      [b:64,c:33920]         2,170,880/2,170,880                                                
+       sequential_1_dense.._1_BiasAdd ()   [b:64]                 64/256                                                             
+       gemm_16 (FULLY_CONNECTED)           [b:1,c:64]                                     2,170,944                       reshape_15 
+                                                                                                         sequential_1_dense_1_MatMul 
+                                                                                                      sequential_1_dense.._1_BiasAdd 
+       nl_16_nl (FULLY_CONNECTED)          [b:1,c:64]                                            64                          gemm_16 
+------ ----------------------------------- ---------------------- --------------------- ----------- -------------------------------- 
+17     sequential_1_dense_1_2_MatMul ()    [b:1,c:64]             64/64                                                              
+       sequential_1_dense_1_2_Add ()       [b:1]                  1/4                                                                
+       gemm_17 (FULLY_CONNECTED)           [b:1,c:1]                                             65                         nl_16_nl 
+                                                                                                       sequential_1_dense_1_2_MatMul 
+                                                                                                          sequential_1_dense_1_2_Add 
+------ ----------------------------------- ---------------------- --------------------- ----------- -------------------------------- 
+model: macc=7,735,109 weights=2,183,048 activations=-- io=--
+
+
+
+
+
+Compilation details
+------------------------------------------------------------------------------------
+Compiler version: 1.1.1-14
+Compiler arguments:  -i C:\Users\anton\.stm32cubemx\network_output\nitrogen_regressor_quant_int8_OE_3_3_0.onnx --json-quant-file C:\Users\anton\.stm32cubemx\network_output\nitrogen_regressor_quant_int8_OE_3_3_0_Q.json -g network.c --load-mdesc C:\Users\anton\STM32Cube\Repository\Packs\STMicroelectronics\X-CUBE-AI\10.2.0\scripts\N6_scripts\my_mdescs\stm32n6.mdesc --load-mpool C:\Users\anton\STM32Cube\Repository\Packs\STMicroelectronics\X-CUBE-AI\10.2.0\scripts\N6_scripts\my_mpools\stm32n6.mpool --save-mpool-file C:\Users\anton\AppData\Local\Temp\mxAI_workspace353485266827005015095280384270653\neural_art__network\stm32n6.mpool --out-dir-prefix C:\Users\anton\AppData\Local\Temp\mxAI_workspace353485266827005015095280384270653\neural_art__network/ --optimization 3 --all-buffers-info --mvei --cache-maintenance --Oauto-sched --native-float --enable-virtual-mem-pools --Omax-ca-pipe 4 --Ocache-opt --Os --output-info-file c_info.json
+====================================================================================
+
+Memory usage information  (input/output buffers are included in activations)
+------------------------------------------------------------------------------------
+	flexMEM    [0x34000000 - 0x34000000]:          0  B /          0  B  (  0.00 % used) -- weights:          0  B (  0.00 % used)  activations:          0  B (  0.00 % used)
+	cpuRAM1    [0x34064000 - 0x34064000]:          0  B /          0  B  (  0.00 % used) -- weights:          0  B (  0.00 % used)  activations:          0  B (  0.00 % used)
+	cpuRAM2    [0x34100000 - 0x34200000]:          0  B /      1.000 MB  (  0.00 % used) -- weights:          0  B (  0.00 % used)  activations:          0  B (  0.00 % used)
+	npuRAM3    [0x34200000 - 0x34270000]:          0  B /    448.000 kB  (  0.00 % used) -- weights:          0  B (  0.00 % used)  activations:          0  B (  0.00 % used)
+	npuRAM4    [0x34270000 - 0x342E0000]:          0  B /    448.000 kB  (  0.00 % used) -- weights:          0  B (  0.00 % used)  activations:          0  B (  0.00 % used)
+	npuRAM5    [0x342E0000 - 0x34350000]:    166.203 kB /    448.000 kB  ( 37.10 % used) -- weights:          0  B (  0.00 % used)  activations:    166.203 kB ( 37.10 % used)
+	npuRAM6    [0x34350000 - 0x343C0000]:          0  B /    448.000 kB  (  0.00 % used) -- weights:          0  B (  0.00 % used)  activations:          0  B (  0.00 % used)
+	octoFlash  [0x71000000 - 0x78000000]:      2.083 MB /    112.000 MB  (  1.86 % used) -- weights:      2.083 MB (  1.86 % used)  activations:          0  B (  0.00 % used)
+	hyperRAM   [0x90000000 - 0x92000000]:          0  B /     32.000 MB  (  0.00 % used) -- weights:          0  B (  0.00 % used)  activations:          0  B (  0.00 % used)
+---
+Total:                                             2.245 MB                                  -- weights:      2.083 MB                  activations:    166.203 kB                   
+====================================================================================
+
+
+Used memory ranges
+------------------------------------------------------------------------------------
+	npuRAM5    [0x342E0000 - 0x34350000]: 0x342E0000-0x343098D0
+	octoFlash  [0x71000000 - 0x78000000]: 0x71000000-0x71215230
+====================================================================================
+
+Epochs details
+------------------------------------------------------------------------------------
+Total number of epochs: 8 of which 1 implemented in software
+---
+epoch ID   HW/SW/EC Operation (SW only)
+epoch 1       HW    
+epoch 2       HW    
+epoch 3       HW    
+epoch 4       HW    
+epoch 5       HW    
+epoch 6      -SW-   (        Conv        )
+epoch 7       HW    
+epoch 8       HW    
+==================================================================================== 
+ Requested memory size by section - "stm32n6npu" target
+ ------------------------------- -------- ----------- ------ --------- 
+ module                              text      rodata   data       bss 
+ ------------------------------- -------- ----------- ------ --------- 
+ NetworkRuntime1020_CM55_GCC.a     78,648          16     32         0 
+ network.o                          1,332       9,784      0         0 
+ ll_aton_reloc_network.o                0           0      0         0 
+ lib (toolchain)*                     104           0      0         0 
+ ll atonn runtime                   7,134       7,170      0        29 
+ ------------------------------- -------- ----------- ------ --------- 
+ RT total**                        87,218      16,970     32        29 
+ ------------------------------- -------- ----------- ------ --------- 
+ weights                                0   2,183,713      0         0 
+ activations                            0           0      0   170,192 
+ io                                     0           0      0         0 
+ ------------------------------- -------- ----------- ------ --------- 
+ TOTAL                             87,218   2,200,683     32   170,221 
+ ------------------------------- -------- ----------- ------ --------- 
+ *  toolchain objects (libm/libgcc*)
+ ** RT AI runtime objects (kernels+infrastructure)
+  
+  Summary - "stm32n6npu" target
+  -------------------------------------------------
+               FLASH (ro)     %*   RAM (rw)      % 
+  -------------------------------------------------
+  RT total        104,220   4.6%         61   0.0% 
+  -------------------------------------------------
+  TOTAL         2,287,933           170,253        
+  -------------------------------------------------
+  *  rt/total
+
