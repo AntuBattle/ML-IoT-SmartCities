@@ -21,16 +21,31 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include <string.h>
+
+#include "ll_aton_rt_user_api.h"
 
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
+typedef union
+{
+  float value;
+  uint8_t bytes[sizeof(float)];
+} AppFloatBytes_t;
 
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+#define APP_UART_PROTOCOL_MAGIC_SIZE 4U
+#define APP_UART_REQUEST_HEADER_SIZE 6U
+#define APP_UART_RESPONSE_SIZE 10U
+
+#define APP_UART_STATUS_OK 0x00U
+#define APP_UART_STATUS_BAD_LENGTH 0x01U
+#define APP_UART_STATUS_INFERENCE_FAILED 0x02U
 
 /* USER CODE END PD */
 
@@ -63,6 +78,14 @@ XSPI_HandleTypeDef hxspi1;
 XSPI_HandleTypeDef hxspi2;
 
 /* USER CODE BEGIN PV */
+LL_ATON_DECLARE_NAMED_NN_INSTANCE_AND_INTERFACE(Default);
+
+static const uint8_t kAppRequestMagic[APP_UART_PROTOCOL_MAGIC_SIZE] = {'I', 'N', 'P', '0'};
+static const uint8_t kAppResponseMagic[APP_UART_PROTOCOL_MAGIC_SIZE] = {'O', 'U', 'T', '0'};
+
+static const LL_Buffer_InfoTypeDef *g_nn_input_buffer = NULL;
+static const LL_Buffer_InfoTypeDef *g_nn_output_buffer = NULL;
+static uint16_t g_nn_input_size = 0U;
 
 /* USER CODE END PV */
 
@@ -85,11 +108,194 @@ static void MX_USB2_OTG_HS_HCD_Init(void);
 static void MX_XSPI1_Init(void);
 static void MX_XSPI2_Init(void);
 /* USER CODE BEGIN PFP */
+static void App_Init(void);
+static void App_ProcessUartRequests(void);
+static bool App_WaitForRequest(uint16_t *payload_size);
+static HAL_StatusTypeDef App_UartReadExact(uint8_t *buffer, uint32_t size);
+static void App_UartDiscard(uint32_t size);
+static bool App_RunInference(void);
+static void App_ResetInference(void);
+static float App_DequantizeOutput(int8_t quantized_output);
+static void App_SendResponse(uint8_t status, int8_t quantized_output, float output_value);
 
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+static void App_Init(void)
+{
+  LL_ATON_RT_RuntimeInit();
+  LL_ATON_RT_Init_Network(&NN_Instance_Default);
+
+  g_nn_input_buffer = LL_ATON_Input_Buffers_Info(&NN_Instance_Default);
+  g_nn_output_buffer = LL_ATON_Output_Buffers_Info(&NN_Instance_Default);
+
+  if ((g_nn_input_buffer == NULL) || (g_nn_output_buffer == NULL) ||
+      (g_nn_input_buffer->name == NULL) || (g_nn_output_buffer->name == NULL))
+  {
+    Error_Handler();
+  }
+
+  if ((LL_Buffer_len(g_nn_input_buffer) == 0U) ||
+      (LL_Buffer_len(g_nn_input_buffer) > UINT16_MAX) ||
+      (LL_Buffer_len(g_nn_output_buffer) != 1U))
+  {
+    Error_Handler();
+  }
+
+  g_nn_input_size = (uint16_t)LL_Buffer_len(g_nn_input_buffer);
+}
+
+static void App_ProcessUartRequests(void)
+{
+  uint16_t payload_size = 0U;
+  uint8_t *input_buffer = NULL;
+  uint8_t *output_buffer = NULL;
+  int8_t quantized_output = 0;
+  float output_value = 0.0f;
+
+  if (!App_WaitForRequest(&payload_size))
+  {
+    Error_Handler();
+  }
+
+  if (payload_size != g_nn_input_size)
+  {
+    App_UartDiscard(payload_size);
+    App_SendResponse(APP_UART_STATUS_BAD_LENGTH, 0, 0.0f);
+    return;
+  }
+
+  input_buffer = (uint8_t *)ATON_LIB_PHYSICAL_TO_VIRTUAL_ADDR((uintptr_t)LL_Buffer_addr_start(g_nn_input_buffer));
+  output_buffer = (uint8_t *)ATON_LIB_PHYSICAL_TO_VIRTUAL_ADDR((uintptr_t)LL_Buffer_addr_start(g_nn_output_buffer));
+
+  if (App_UartReadExact(input_buffer, payload_size) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+  if (!App_RunInference())
+  {
+    App_SendResponse(APP_UART_STATUS_INFERENCE_FAILED, 0, 0.0f);
+    App_ResetInference();
+    return;
+  }
+
+  quantized_output = (int8_t)output_buffer[0];
+  output_value = App_DequantizeOutput(quantized_output);
+  App_SendResponse(APP_UART_STATUS_OK, quantized_output, output_value);
+  App_ResetInference();
+}
+
+static bool App_WaitForRequest(uint16_t *payload_size)
+{
+  uint32_t matched = 0U;
+  uint8_t byte = 0U;
+  uint8_t length_bytes[2] = {0U, 0U};
+
+  if (payload_size == NULL)
+  {
+    return false;
+  }
+
+  while (matched < APP_UART_PROTOCOL_MAGIC_SIZE)
+  {
+    if (App_UartReadExact(&byte, 1U) != HAL_OK)
+    {
+      return false;
+    }
+
+    if (byte == kAppRequestMagic[matched])
+    {
+      matched++;
+    }
+    else
+    {
+      matched = (byte == kAppRequestMagic[0]) ? 1U : 0U;
+    }
+  }
+
+  if (App_UartReadExact(length_bytes, sizeof(length_bytes)) != HAL_OK)
+  {
+    return false;
+  }
+
+  *payload_size = (uint16_t)((uint16_t)length_bytes[0] | ((uint16_t)length_bytes[1] << 8));
+  return true;
+}
+
+static HAL_StatusTypeDef App_UartReadExact(uint8_t *buffer, uint32_t size)
+{
+  if ((buffer == NULL) || (size == 0U))
+  {
+    return HAL_OK;
+  }
+
+  return HAL_UART_Receive(&huart1, buffer, size, HAL_MAX_DELAY);
+}
+
+static void App_UartDiscard(uint32_t size)
+{
+  uint8_t scratch[32];
+
+  while (size > 0U)
+  {
+    uint32_t chunk_size = (size > sizeof(scratch)) ? (uint32_t)sizeof(scratch) : size;
+
+    if (App_UartReadExact(scratch, chunk_size) != HAL_OK)
+    {
+      Error_Handler();
+    }
+
+    size -= chunk_size;
+  }
+}
+
+static bool App_RunInference(void)
+{
+  LL_ATON_RT_RetValues_t ll_aton_rt_ret = LL_ATON_RT_NO_WFE;
+
+  do
+  {
+    ll_aton_rt_ret = LL_ATON_RT_RunEpochBlock(&NN_Instance_Default);
+
+    if (ll_aton_rt_ret == LL_ATON_RT_WFE)
+    {
+      LL_ATON_OSAL_WFE();
+    }
+  } while (ll_aton_rt_ret != LL_ATON_RT_DONE);
+
+  return true;
+}
+
+static void App_ResetInference(void)
+{
+  LL_ATON_RT_Reset_Network(&NN_Instance_Default);
+}
+
+static float App_DequantizeOutput(int8_t quantized_output)
+{
+  const float scale = (g_nn_output_buffer->scale != NULL) ? g_nn_output_buffer->scale[0] : 1.0f;
+  const int16_t zero_point = (g_nn_output_buffer->offset != NULL) ? g_nn_output_buffer->offset[0] : 0;
+
+  return (((float)quantized_output) - (float)zero_point) * scale;
+}
+
+static void App_SendResponse(uint8_t status, int8_t quantized_output, float output_value)
+{
+  AppFloatBytes_t float_bytes = {.value = output_value};
+  uint8_t response[APP_UART_RESPONSE_SIZE] = {0U};
+
+  (void)memcpy(&response[0], kAppResponseMagic, APP_UART_PROTOCOL_MAGIC_SIZE);
+  response[4] = status;
+  response[5] = (uint8_t)quantized_output;
+  (void)memcpy(&response[6], float_bytes.bytes, sizeof(float_bytes.bytes));
+
+  if (HAL_UART_Transmit(&huart1, response, sizeof(response), HAL_MAX_DELAY) != HAL_OK)
+  {
+    Error_Handler();
+  }
+}
 
 /* USER CODE END 0 */
 
@@ -138,6 +344,7 @@ int main(void)
   MX_XSPI1_Init();
   MX_XSPI2_Init();
   /* USER CODE BEGIN 2 */
+  App_Init();
 
   /* USER CODE END 2 */
 
@@ -148,6 +355,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    App_ProcessUartRequests();
   }
   /* USER CODE END 3 */
 }
